@@ -131,6 +131,25 @@ html.v-widget,html.v-widget body,html.v-bar,html.v-bar body{background:transpare
 .bt small{opacity:.7;font-size:1.2vw}
 .bs{background:#fff;color:#111;flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 html{scrollbar-gutter:stable}
+/* ---------- screenshare stage (default view) ---------- */
+html.v-stage{scrollbar-gutter:auto}
+html.v-stage body{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100vh;overflow:hidden;background:color-mix(in srgb,var(--brand) 55%,#000);color:#fff}
+html.v-stage header{grid-column:1/-1;padding:10px 0 14px}
+html.v-stage header .wrap{max-width:none}
+html.v-stage form{margin-top:10px}
+html.v-stage #hero,html.v-stage main,html.v-stage footer,html.v-stage section[aria-labelledby=ot]{display:none}
+html.v-stage #tv{display:block;padding:24px;overflow:auto;grid-column:1;grid-row:2}
+html.v-stage .wg{position:static;--k:1.1}
+html.v-stage .tvmsg{position:static;width:440px;font-size:16px}
+html.v-stage .gal{grid-column:2;grid-row:2;padding:24px 24px 24px 0;max-width:none;margin:0;display:flex;flex-direction:column;min-height:0}
+html.v-stage .ghead h2{margin:0 0 10px;color:#fff}
+html.v-stage .ghead button{color:#fff;border-color:rgba(255,255,255,.3)}
+html.v-stage .drop{min-height:0;padding:10px 14px;grid-auto-flow:column;justify-content:center;gap:18px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22)}
+html.v-stage .drop .note{color:rgba(255,255,255,.7)}
+html.v-stage .grid{flex:1;min-height:0;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));grid-auto-rows:minmax(0,1fr);overflow:auto}
+html.v-stage .grid figure{aspect-ratio:auto;min-height:180px;background:#000}
+html.v-stage .grid img{object-fit:contain}
+@media(max-width:900px){html.v-stage body{grid-template-columns:1fr;height:auto;overflow:auto}html.v-stage .gal{grid-column:1;grid-row:3;padding:0 16px 24px}html.v-stage #tv{padding:16px}html.v-stage .wg{width:100%;--k:1}}
 .wg{position:fixed;width:calc(440px*var(--k,1));background:#fff;color:#111;border-radius:calc(14px*var(--k,1));overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.35);font-size:calc(15px*var(--k,1))}
 .wg.tr{top:40px;right:40px}.wg.tl{top:40px;left:40px}.wg.br{bottom:40px;right:40px}.wg.bl{bottom:40px;left:40px}
 .wgh{background:var(--brand);color:#fff;display:flex;align-items:center;gap:.6em;padding:.6em 1em;font-weight:600}
@@ -237,7 +256,8 @@ const store = {
 };
 const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` };
 const Q = new URLSearchParams(location.search);
-const VIEW = ['tv','bar','widget'].includes(Q.get('view')) ? Q.get('view') : '';
+const RAW = Q.get('view');
+const VIEW = RAW === 'full' ? '' : ['tv','bar','widget'].includes(RAW) ? RAW : 'stage';
 if (VIEW) document.documentElement.classList.add("v-"+VIEW);
 const REFRESH = Math.max(60, +Q.get('every') || CFG.refreshSec);
 const key = () => CFG.apiKey || Q.get('key') || store.get('key') || '';
@@ -282,7 +302,7 @@ async function find(team, date){
 }
 async function detail(m){
   const ttl = m.matchEnded ? 86400*30 : 60;
-  if (VIEW === 'widget' && m.bbbEnabled && m.matchStarted && !m.matchEnded && Q.get('bbb') !== '0'){
+  if ((VIEW === 'widget' || VIEW === 'stage') && m.bbbEnabled && m.matchStarted && !m.matchEnded && Q.get('bbb') !== '0'){
     try { const [sc, bb] = await Promise.all([api('match_scorecard', {id:m.id}, ttl), api('match_bbb', {id:m.id}, ttl)]);
           return {...m, ...sc, bbb: (bb && (bb.bbb || bb)) || []} } catch(e){}
   }
@@ -398,7 +418,7 @@ function tv(m){
   const last = (m.score||[]).slice(-1)[0];
   const side = t => { const s = inningsOf(m, t.name).slice(-1)[0];
     return { s: s ? fmt(s) : '', o: s ? s.o + ' ov' : '' } };
-  if (VIEW === 'widget'){
+  if (VIEW === 'widget' || VIEW === 'stage'){
     const pos = ['tl','tr','bl','br'].includes(Q.get('pos')) ? Q.get('pos') : 'tr';
     const batting = last ? norm(last.inning) : '';
     const row = t => { const x = side(t), on = live && batting.startsWith(norm(t.name));
@@ -414,7 +434,7 @@ function tv(m){
                     : [...bowl].sort((a,b)=>b.w-a.w || a.r-b.r)[0];
     const chips = bbb.length ? bbb.map(ballChip).join('') : recent.slice(-6).map(e => `<i class="${e.c}">${esc(e.t)}</i>`).join('');
     $('tv').style.setProperty('--k', Math.min(3, Math.max(.5, +Q.get('size') || 1)));
-    $('tv').innerHTML = `<div class="wg ${pos}"><div class="wgh"><span class="mk"><i></i>${esc(CFG.brand)}</span><span class="fm">${esc((m.matchType||'').toUpperCase())}${m.venue ? ' · '+esc(m.venue) : ''}</span>${badge}</div>
+    $('tv').innerHTML = `<div class="wg ${pos}"><div class="wgh"><span class="mk"><i></i>${esc(CFG.brand)}</span><span class="fm">${/^(sample|demo)$/.test(m.id) ? 'SAMPLE · ' : ''}${esc((m.matchType||'').toUpperCase())}${m.venue ? ' · '+esc(m.venue) : ''}</span>${badge}</div>
       ${row(A)}${row(B)}
       ${bats.length ? `<div class="wgp"><h4>${live ? 'Batting' : 'Top scorers'}</h4>${bats.map(b=>`<p><span class="${live && b.batsman?.name===strk ? 'st' : ''}">${esc(b.batsman?.name)}</span><b>${esc(b.r)} (${esc(b.b)})</b></p>`).join('')}</div>` : ''}
       ${bw ? `<div class="wgp"><h4>${live ? 'Bowling' : 'Best bowling'}</h4><p><span>${esc(bw.bowler?.name)}</span><b>${esc(bw.o)}-${esc(bw.m)}-${esc(bw.r)}-${esc(bw.w)}</b></p></div>` : ''}
