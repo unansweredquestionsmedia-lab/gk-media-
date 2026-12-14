@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Match centre</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Branded cricket match dashboard. Enter a team and a match date to load score, innings comparison, batting and bowling cards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   BRAND: edit these six lines to rebrand the whole page
+   ========================================================= */
+:root{
+  --brand:#0f3d2e;        /* dominant field (header band, footer) */
+  --brand-ink:#ffffff;    /* text on the dominant field */
+  --accent:#c8102e;       /* sharp accent (live dot, winner, highlights) */
+  --support:#3d7a5f;      /* second team bars */
+}
+/* ========================================================= */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0d1512);--ink:light-dark(#111614,#eef3f0);
+  --mute:light-dark(#5b6661,#9aa7a1);--line:light-dark(#e3e8e5,#24312b);
+  --panel:light-dark(#f3f6f4,#141f1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+header{background:var(--brand);color:var(--brand-ink);padding:18px 0 28px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.mark{display:flex;align-items:center;gap:10px;font-weight:800;font-stretch:112%;font-size:18px;letter-spacing:.01em}
+.mark i{width:28px;height:28px;border-radius:50%;background:var(--accent);box-shadow:inset -6px 0 0 rgba(0,0,0,.18);display:block}
+.mark span{opacity:.7;font-weight:500;font-stretch:100%}
+form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) auto;gap:10px;margin-top:22px}
+label{display:grid;gap:4px;font-size:13px;opacity:.85}
+input,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:0;padding:0 14px}
+input{background:rgba(255,255,255,.12);color:var(--brand-ink);border:1px solid rgba(255,255,255,.28)}
+input::placeholder{color:rgba(255,255,255,.55)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{background:var(--accent);color:#fff;font-weight:700;cursor:pointer;align-self:end}
+button.ghost{background:transparent;color:inherit;border:1px solid var(--line);min-height:36px;font-size:14px;font-weight:600}
+@media(max-width:640px){form{grid-template-columns:1fr 1fr}form button{grid-column:1/-1}}
+.board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center;margin-top:30px}
+.team{display:flex;align-items:center;gap:14px}
+.team.b{flex-direction:row-reverse;text-align:right}
+.flag{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.15);display:grid;place-items:center;font-weight:800;flex:none;overflow:hidden}
+.flag img{width:100%;height:100%;object-fit:cover}
+.tn{font-size:clamp(16px,2.4vw,22px);font-weight:600;line-height:1.15}
+.sc{font-size:clamp(34px,7vw,64px);font-weight:800;font-stretch:118%;line-height:1;font-variant-numeric:tabular-nums}
+.ov{font-size:14px;opacity:.75}
+.vs{font-size:14px;opacity:.6;font-weight:700}
+.status{margin-top:22px;font-size:clamp(17px,2.2vw,21px);font-weight:600}
+.live{display:inline-flex;align-items:center;gap:6px;background:var(--accent);color:#fff;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700;margin-right:8px;vertical-align:2px}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.live::before{animation:none}}
+.meta{opacity:.75;font-size:14px;margin-top:4px}
+@media(max-width:560px){.board{grid-template-columns:1fr;gap:10px}.vs{display:none}.team.b{flex-direction:row;text-align:left}}
+main{padding:28px 0 40px}
+h2{font-size:22px;font-weight:800;font-stretch:112%;line-height:1.1;margin:34px 0 14px}
+.note{font-size:13px;color:var(--mute)}
+.cmp{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr) 5.5em;gap:12px;align-items:center;font-size:14px}
+.bar{height:26px;background:var(--panel);border-radius:4px;overflow:hidden}
+.bar b{display:block;height:100%;background:var(--brand)}
+.bar b.s{background:var(--support)}
+.row .v{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.row{grid-template-columns:1fr 4.5em}.row .bar{grid-column:1/-1;grid-row:2}}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.facts div{background:var(--bg);padding:14px 16px}
+.facts dt{font-size:13px;color:var(--mute)}.facts dd{margin:2px 0 0;font-weight:600}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{background:var(--panel);color:var(--ink);font-size:14px;min-height:40px}
+.tabs button[aria-selected=true]{background:var(--brand);color:var(--brand-ink)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:22px}
+th,td{padding:9px 8px;white-space:nowrap;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:first-child{white-space:normal;min-width:9em}
+td.d{color:var(--mute);font-size:13px;text-align:left}
+td.hi{color:var(--accent);font-weight:800}
+.msg{padding:28px;border:1px dashed var(--line);border-radius:8px;color:var(--mute)}
+.list{display:grid;gap:8px}
+.list button{background:var(--panel);color:var(--ink);text-align:left;font-weight:500;padding:12px 14px;min-height:auto}
+.gal{padding-block:8px 48px}
+.drop{display:grid;place-items:center;gap:10px;text-align:center;min-height:180px;border:2px dashed var(--line);border-radius:12px;padding:24px;background:var(--panel);transition:border-color .15s,background .15s}
+.drop.on{border-color:var(--accent);background:light-dark(#fdf0f2,#2a1418)}
+.drop button{background:var(--brand);color:var(--brand-ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:12px;margin-top:16px}
+.grid figure{margin:0;position:relative;border-radius:8px;overflow:hidden;background:var(--panel);aspect-ratio:4/3}
+.grid img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.grid .x{position:absolute;top:6px;right:6px;min-height:36px;width:36px;padding:0;border-radius:50%;background:rgba(0,0,0,.6);font-size:18px}
+.ghead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.ghead button{background:transparent;color:var(--mute);border:1px solid var(--line);min-height:36px;font-size:14px}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;place-items:center;padding:16px;z-index:9;cursor:zoom-out}
+#lb.on{display:grid}#lb img{max-width:100%;max-height:100%;border-radius:6px}
+footer{background:var(--brand);color:var(--brand-ink);padding:22px 0;font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;opacity:.85}
+footer a{color:inherit}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="mark"><i></i><b id="brandName">GK Media</b><span>Match centre</span></div>
+      <button class="ghost" id="keyBtn" type="button">API key</button>
+    </div>
+    <form id="f">
+      <label>Team<input id="team" list="teams" placeholder="e.g. India" autocomplete="off" required></label>
+      <label>Match date<input id="date" type="date" required></label>
+      <button>Load match</button>
+    </form>
+    <datalist id="teams"></datalist>
+    <div id="hero"></div>
+  </div>
+</header>
+<main class="wrap" id="out"><div class="msg">Enter a team and a match date. Add your API key once (button top right) for live data; without one, the page shows a sample match.</div></main>
+<section class="wrap gal" aria-labelledby="gt">
+  <div class="ghead"><h2 id="gt">Gallery</h2><button type="button" id="gclear" hidden>Clear all</button></div>
+  <div class="drop" id="drop">
+    <div><b>Drop images here</b><br><span class="note">or paste with Ctrl+V / Cmd+V. JPG, PNG, GIF, WebP. Kept in this browser only.</span></div>
+    <button type="button" id="gpick">Choose images</button>
+    <input type="file" id="gfile" accept="image/*" multiple hidden>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+<div id="lb" role="dialog" aria-label="Image preview"><img alt=""></div>
+<footer><div class="wrap"><span id="foot">GK Media · gkmedia.online</span><span id="src"></span></div></footer>
+
+<script>
+{
+/* =========================================================
+   CONFIG: brand text, data source, refresh
+   ========================================================= */
+const CFG = {
+  brand: 'GK Media',
+  footer: 'GK Media · gkmedia.online',
+  api: 'https://api.cricapi.com/v1',   // CricketData.org (free key: 100 hits/day)
+  apiKey: '',                          // optional: hard-code here, or set via the API key button
+  maxPages: 6,                         // pages of 25 matches searched when not in current matches
+  refreshSec: 120,                     // auto-refresh while a match is live
+  teams: ['India','Australia','England','Pakistan','South Africa','New Zealand','Sri Lanka','Bangladesh','Afghanistan','West Indies','Ireland','Zimbabwe','Netherlands','Scotland','Nepal','UAE','USA','Oman','Namibia','Canada']
+};
+/* ========================================================= */
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem('cd:'+k)) }catch(e){ return null } },
+  set(k,v){ try{ localStorage.setItem('cd:'+k, JSON.stringify(v)) }catch(e){} }
+};
+const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` };
+const key = () => CFG.apiKey || store.get('key') || '';
+let timer = null, hits = '';
+
+$('brandName').textContent = CFG.brand;
+$('foot').textContent = CFG.footer;
+$('teams').innerHTML = CFG.teams.map(t => `<option value="${esc(t)}">`).join('');
+
+/* ---------- API ---------- */
+async function api(path, params, ttl){
+  const qs = new URLSearchParams({apikey:key(), ...params}).toString();
+  const ck = 'c:'+path+'?'+JSON.stringify(params);
+  const hit = store.get(ck);
+  if (hit && Date.now()-hit.t < ttl*1000) return hit.d;
+  const r = await fetch(`${CFG.api}/${path}?${qs}`);
+  if (!r.ok) throw new Error(`Data source answered ${r.status}`);
+  const j = await r.json();
+  if (j.status !== 'success') throw new Error(j.reason || j.status || 'Data source error');
+  if (j.info) hits = `API hits today ${j.info.hitsToday ?? '?'}/${j.info.hitsLimit ?? '?'}`;
+  store.set(ck, {t:Date.now(), d:j.data});
+  return j.data;
+}
+const norm = s => String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function matches(m, team, date){
+  const t = norm(team);
+  const names = [...(m.teams||[]), ...(m.teamInfo||[]).map(x=>x.shortname)];
+  const teamOk = names.some(n => { const v=norm(n); return v===t || v.startsWith(t) || (t.length>3 && v.includes(t)) });
+  const d1 = (m.date||'').slice(0,10), d2 = (m.dateTimeGMT||'').slice(0,10);
+  return teamOk && (d1===date || d2===date);
+}
+async function find(team, date){
+  const cur = await api('currentMatches', {offset:0}, 60);
+  let found = (cur||[]).filter(m => matches(m, team, date));
+  for (let p=0; !found.length && p<CFG.maxPages; p++){
+    const pg = await api('matches', {offset:p*25}, 600);
+    if (!pg || !pg.length) break;
+    found = pg.filter(m => matches(m, team, date));
+  }
+  return found;
+}
+async function detail(m){
+  const ttl = m.matchEnded ? 86400*30 : 60;
+  try { return {...m, ...(await api('match_scorecard', {id:m.id}, ttl))} }
+  catch(e){ try { return {...m, ...(await api('match_info', {id:m.id}, ttl))} } catch(e2){ return m } }
+}
+
+/* ---------- render ---------- */
+const teamOf = (m, i) => {
+  const name = (m.teams||[])[i] || '';
+  const info = (m.teamInfo||[]).find(x => x.name===name) || {};
+  return {name, short: info.shortname || name.slice(0,3).toUpperCase(), img: info.img};
+};
+const inningsOf = (m, name) => (m.score||[]).filter(s => norm(s.inning).startsWith(norm(name)));
+const fmt = s => s ? `${s.r}/${s.w}` : 'Yet to bat';
+const flag = t => `<div class="flag">${t.img && !/icon512/.test(t.img) ? `<img src="${esc(t.img)}" alt="" onerror="this.remove()">` : ''}${esc(t.short)}</div>`;
+
+function hero(m){
+  const A = teamOf(m,0), B = teamOf(m,1);
+  const side = (t, cls) => {
+    const inn = inningsOf(m, t.name);
+    const main = inn[inn.length-1];
+    const earlier = inn.slice(0,-1).map(fmt).join(' & ');
+    return `<div class="team ${cls}">${flag(t)}<div><div class="tn">${esc(t.name)}</div>
+      <div class="sc">${main ? esc(fmt(main)) : '<span style="font-size:.4em;opacity:.7">Yet to bat</span>'}</div>
+      <div class="ov">${main ? esc(main.o)+' ov' : ''}${earlier ? ' · '+esc(earlier) : ''}</div></div></div>`;
+  };
+  const live = m.matchStarted && !m.matchEnded;
+  $('hero').innerHTML = `<div class="board">${side(A,'a')}<div class="vs">v</div>${side(B,'b')}</div>
+    <div class="status">${live ? '<span class="live">Live</span>' : ''}${esc(m.status||'')}</div>
+    <div class="meta">${esc(m.name||'')}</div>`;
+}
+
+function rr(s){ const o = String(s.o).split('.'); const balls = (+o[0])*6 + (+(o[1]||0)); return balls ? (s.r*6/balls) : 0 }
+
+function body(m){
+  const A = teamOf(m,0), B = teamOf(m,1);
+  const sc = m.score || [];
+  let h = '';
+  if (sc.length){
+    const maxR = Math.max(...sc.map(s=>+s.r||0), 1), maxRR = Math.max(...sc.map(rr), 1);
+    h += `<h2>${esc(lead(m, A, B))}</h2><div class="cmp">` + sc.map(s => {
+      const isB = norm(s.inning).startsWith(norm(B.name));
+      return `<div class="row"><span>${esc(s.inning)}</span><div class="bar"><b class="${isB?'s':''}" style="width:${(+s.r||0)/maxR*100}%"></b></div><span class="v">${esc(s.r)}/${esc(s.w)}</span></div>`;
+    }).join('') + `</div><h2>Run rate</h2><div class="cmp">` + sc.map(s => {
+      const isB = norm(s.inning).startsWith(norm(B.name));
+      return `<div class="row"><span>${esc(s.inning)}</span><div class="bar"><b class="${isB?'s':''}" style="width:${rr(s)/maxRR*100}%"></b></div><span class="v">${rr(s).toFixed(2)}</span></div>`;
+    }).join('') + `</div>`;
+  }
+  const facts = [
+    ['Format', (m.matchType||'').toUpperCase()],
+    ['Venue', m.venue],
+    ['Date', m.dateTimeGMT ? new Date(m.dateTimeGMT+(m.dateTimeGMT.endsWith('Z')?'':'Z')).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}) : m.date],
+    ['Toss', m.tossWinner ? `${m.tossWinner}, chose to ${m.tossChoice||'?'}` : ''],
+    ['Result', m.matchWinner ? `${m.matchWinner} won` : (m.matchEnded ? m.status : 'In progress or not started')]
+  ].filter(f => f[1]);
+  h += `<h2>Match facts</h2><dl class="facts">${facts.map(f=>`<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd></div>`).join('')}</dl>`;
+  if ((m.scorecard||[]).length){
+    h += `<h2>Scorecard</h2><div class="tabs" role="tablist">${m.scorecard.map((c,i)=>`<button type="button" role="tab" data-i="${i}" aria-selected="${i===m.scorecard.length-1}">${esc(c.inning)}</button>`).join('')}</div><div id="card"></div>`;
+  } else {
+    h += `<p class="note">Full batting and bowling cards are not available for this match from the data source.</p>`;
+  }
+  $('out').innerHTML = h;
+  if ((m.scorecard||[]).length){
+    const show = i => {
+      document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.i==i));
+      $('card').innerHTML = card(m.scorecard[i]);
+    };
+    document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => show(+b.dataset.i));
+    show(m.scorecard.length-1);
+  }
+}
+function lead(m, A, B){
+  if (m.matchWinner) return `${m.matchWinner} won`;
+  return m.status || `${A.name} v ${B.name}`;
+}
+function card(c){
+  const bat = c.batting||[], bowl = c.bowling||[];
+  const topR = Math.max(...bat.map(b=>+b.r||0), 0), topW = Math.max(...bowl.map(b=>+b.w||0), 0);
+  const ex = c.extras ? `Extras ${esc(c.extras.r ?? '')}` : '';
+  return `<div class="scroll"><table><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead><tbody>` +
+    bat.map(b => `<tr><td><b>${esc(b.batsman?.name)}</b><br><span class="note">${esc(b['dismissal-text']||'not out')}</span></td><td class="${+b.r===topR&&topR?'hi':''}">${esc(b.r)}</td><td>${esc(b.b)}</td><td>${esc(b['4s'])}</td><td>${esc(b['6s'])}</td><td>${esc(b.sr)}</td></tr>`).join('') +
+    `</tbody></table></div>${ex ? `<p class="note">${ex}</p>` : ''}<div class="scroll"><table><thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Econ</th></tr></thead><tbody>` +
+    bowl.map(b => `<tr><td><b>${esc(b.bowler?.name)}</b></td><td>${esc(b.o)}</td><td>${esc(b.m)}</td><td>${esc(b.r)}</td><td class="${+b.w===topW&&topW?'hi':''}">${esc(b.w)}</td><td>${esc(b.eco)}</td></tr>`).join('') +
+    `</tbody></table></div>`;
+}
+function pick(list){
+  $('hero').innerHTML = '';
+  $('out').innerHTML = `<h2>More than one match found</h2><div class="list">${list.map((m,i)=>`<button type="button" data-i="${i}">${esc(m.name)}<br><span class="note">${esc(m.status||'')}</span></button>`).join('')}</div>`;
+  document.querySelectorAll('.list button').forEach(b => b.onclick = () => show(list[+b.dataset.i]));
+}
+async function show(m){
+  const full = key() ? await detail(m) : m;
+  hero(full); body(full);
+  $('src').textContent = key() ? `Data: CricketData.org · ${hits}` : 'Sample data, not a real match';
+  clearTimeout(timer);
+  if (key() && full.matchStarted && !full.matchEnded) timer = setTimeout(() => show(m), CFG.refreshSec*1000);
+}
+
+/* ---------- sample (used when no API key is set) ---------- */
+function sample(team, date){
+  const other = norm(team)==='australia' ? 'India' : 'Australia';
+  const A = team || 'India';
+  const bat = (n,d,r,b,f,s) => ({batsman:{name:n},'dismissal-text':d,r,b,'4s':f,'6s':s,sr:(r/b*100).toFixed(2)});
+  const bowl = (n,o,m,r,w) => ({bowler:{name:n},o,m,r,w,eco:(r/o).toFixed(2)});
+  return {id:'sample',name:`${A} vs ${other}, Sample ODI`,matchType:'odi',status:`${A} won by 34 runs`,venue:'Sample Ground',date,dateTimeGMT:date+'T08:30:00',
+    teams:[A,other],teamInfo:[{name:A,shortname:A.slice(0,3).toUpperCase()},{name:other,shortname:other.slice(0,3).toUpperCase()}],
+    score:[{r:302,w:7,o:50,inning:`${A} Inning 1`},{r:268,w:10,o:47.3,inning:`${other} Inning 1`}],
+    matchStarted:true,matchEnded:true,tossWinner:A,tossChoice:'bat',matchWinner:A,
+    scorecard:[
+      {inning:`${A} Inning 1`,extras:{r:14},batting:[bat('Opener One','c Keeper b Seamer',88,97,9,2),bat('Opener Two','lbw b Spinner',41,52,5,0),bat('Number Three','b Pacer',63,58,6,1),bat('Number Four','c Slip b Pacer',22,25,2,0),bat('Number Five','run out',31,27,3,1),bat('All-rounder','not out',29,24,2,1),bat('Keeper','c Point b Seamer',6,9,0,0),bat('Tailender','not out',8,8,1,0)],
+       bowling:[bowl('Pacer',10,1,54,2),bowl('Seamer',10,0,61,2),bowl('Spinner',10,0,49,1),bowl('Medium',8,0,58,0),bowl('Part-timer',2,0,16,0)]},
+      {inning:`${other} Inning 1`,extras:{r:11},batting:[bat('Visitor One','c Cover b Quick',12,18,2,0),bat('Visitor Two','b Leggie',74,81,8,2),bat('Visitor Three','lbw b Quick',55,63,4,1),bat('Visitor Four','st Keeper b Leggie',38,41,3,1),bat('Visitor Five','c Deep b Swing',29,30,2,0),bat('Visitor Six','run out',21,19,1,1),bat('Visitor Seven','b Quick',14,16,1,0),bat('Visitor Eight','c Mid-on b Swing',8,10,0,0),bat('Visitor Nine','not out',4,6,0,0),bat('Visitor Ten','b Leggie',1,3,0,0),bat('Visitor Eleven','c Keeper b Quick',1,2,0,0)],
+       bowling:[bowl('Quick',9.3,1,48,4),bowl('Swing',10,0,57,2),bowl('Leggie',10,0,44,3),bowl('Utility',10,0,62,0),bowl('Off-spinner',8,0,51,0)]}
+    ]};
+}
+
+/* ---------- controls ---------- */
+async function load(team, date){
+  clearTimeout(timer);
+  try{ history.replaceState(null,'',`?team=${encodeURIComponent(team)}&date=${date}`) }catch(e){}
+  store.set('last', {team, date});
+  if (!key()){ show(sample(team, date)); return }
+  $('hero').innerHTML = ''; $('out').innerHTML = '<div class="msg">Loading match…</div>';
+  try{
+    const list = await find(team, date);
+    if (!list.length){ $('out').innerHTML = `<div class="msg">No ${esc(team)} match found on ${esc(date)}. Check the spelling (try the full country name) or the date. Older matches may sit beyond the ${CFG.maxPages*25} most recent listed.</div>`; $('src').textContent = hits; return }
+    list.length === 1 ? show(list[0]) : pick(list);
+  }catch(e){
+    $('out').innerHTML = `<div class="msg">Could not load data: ${esc(e.message)}. Check the API key and your daily hit limit.</div>`;
+  }
+}
+$('f').addEventListener('submit', e => { e.preventDefault(); load($('team').value.trim(), $('date').value) });
+$('keyBtn').addEventListener('click', () => {
+  const k = window.prompt('CricketData.org API key (stored in this browser only). Leave empty to use sample data.', store.get('key')||'');
+  if (k !== null){ store.set('key', k.trim()); if ($('team').value && $('date').value) load($('team').value.trim(), $('date').value) }
+});
+
+const q = new URLSearchParams(location.search), last = store.get('last') || {};
+$('team').value = q.get('team') || last.team || '';
+$('date').value = q.get('date') || last.date || today();
+if ($('team').value) load($('team').value, $('date').value);
+}
+/* ---------- gallery: images saved in this browser (IndexedDB) ---------- */
+{
+const grid=document.getElementById('grid'), drop=document.getElementById('drop'), clr=document.getElementById('gclear'), lb=document.getElementById('lb');
+let db=null, urls=[];
+const open=()=>new Promise(r=>{try{const q=indexedDB.open('cd-gallery',1);q.onupgradeneeded=()=>q.result.createObjectStore('img',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const tx=(mode,fn)=>new Promise(r=>{if(!db)return r(null);const t=db.transaction('img',mode),st=t.objectStore('img'),q=fn(st);t.oncomplete=()=>r(q&&q.result);t.onerror=()=>r(null)});
+let mem=[];
+async function all(){return db?(await tx('readonly',st=>st.getAll()))||[]:mem}
+async function render(){
+  urls.forEach(URL.revokeObjectURL);urls=[];
+  const items=await all();
+  clr.hidden=!items.length;
+  grid.innerHTML='';
+  for(const it of items){
+    const u=URL.createObjectURL(it.blob);urls.push(u);
+    const f=document.createElement('figure'),im=document.createElement('img'),x=document.createElement('button');
+    im.src=u;im.alt=it.name||'';im.onclick=()=>{lb.querySelector('img').src=u;lb.classList.add('on')};
+    x.className='x';x.type='button';x.textContent='\u00d7';x.setAttribute('aria-label','Remove '+(it.name||'image'));
+    x.onclick=async()=>{if(db)await tx('readwrite',st=>st.delete(it.id));else mem=mem.filter(m=>m!==it);render()};
+    f.append(im,x);grid.append(f);
+  }
+}
+async function add(files){
+  const imgs=[...files].filter(f=>f.type.startsWith('image/'));
+  for(const f of imgs){const rec={name:f.name,blob:f,t:Date.now()};if(db)await tx('readwrite',st=>st.add(rec));else mem.push(rec)}
+  if(imgs.length)render();
+}
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',e=>add(e.dataTransfer.files));
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>{e.preventDefault();if(!drop.contains(e.target))add(e.dataTransfer.files)});
+document.addEventListener('paste',e=>{if(e.target.tagName!=='INPUT')add([...e.clipboardData.files])});
+document.getElementById('gpick').onclick=()=>document.getElementById('gfile').click();
+document.getElementById('gfile').onchange=e=>{add(e.target.files);e.target.value=''};
+clr.onclick=async()=>{if(db)await tx('readwrite',st=>st.clear());else mem=[];render()};
+lb.onclick=()=>lb.classList.remove('on');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on')});
+open().then(d=>{db=d;render()});
+}
+</script>
+</body>
+</html>
