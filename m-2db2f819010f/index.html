@@ -95,6 +95,42 @@ td.hi{color:var(--accent);font-weight:800}
 .ghead button{background:transparent;color:var(--mute);border:1px solid var(--line);min-height:36px;font-size:14px}
 #lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;place-items:center;padding:16px;z-index:9;cursor:zoom-out}
 #lb.on{display:grid}#lb img{max-width:100%;max-height:100%;border-radius:6px}
+/* ---------- broadcast views for OBS: ?view=tv and ?view=bar ---------- */
+#tv{display:none}
+html.v-tv body>*:not(#tv),html.v-bar body>*:not(#tv){display:none!important}
+html.v-tv #tv,html.v-bar #tv{display:block}
+html.v-tv,html.v-tv body{background:var(--brand);color:#fff;height:100%;overflow:hidden}
+html.v-bar,html.v-bar body{background:transparent!important;overflow:hidden}
+.tvw{height:100vh;display:grid;grid-template-rows:auto 1fr auto auto;padding:3.2vw 4.2vw;gap:2vw;font-size:1.25vw}
+.tvtop{display:flex;align-items:center;gap:1.2vw;font-size:1.5vw;opacity:.95}
+.tvtop .mk{display:flex;align-items:center;gap:.7vw;font-weight:800;font-stretch:112%}
+.tvtop .mk i{width:2vw;height:2vw;border-radius:50%;background:var(--accent);display:block;box-shadow:inset -.4vw 0 0 rgba(0,0,0,.2)}
+.tvtop .nm{opacity:.7;flex:1}
+.tvtop .live,.bs .live{font-size:1vw;padding:.2vw .8vw}
+.tvb{display:grid;grid-template-columns:1fr 1fr;gap:3vw;align-items:center}
+.tvt{display:flex;align-items:center;gap:2vw}
+.tvt:last-child{flex-direction:row-reverse;text-align:right}
+.tvt .flag{width:7vw;height:7vw;font-size:2vw;background:rgba(255,255,255,.14)}
+.tvt .n{font-size:2.4vw;font-weight:600;line-height:1.1}
+.tvt .s{font-size:8vw;font-weight:800;font-stretch:118%;line-height:.95;font-variant-numeric:tabular-nums}
+.tvt .s.y{font-size:3vw;opacity:.6;font-weight:600}
+.tvt .o{font-size:1.5vw;opacity:.75}
+.tvs{font-size:2.3vw;font-weight:700;border-left:.5vw solid var(--accent);padding-left:1.4vw}
+.tvp{display:grid;grid-template-columns:1.3fr 1.3fr 1fr;gap:1.5vw}
+.tvp>div{background:rgba(0,0,0,.22);border-radius:.8vw;padding:1.2vw 1.5vw}
+.tvp h3{margin:0 0 .6vw;font-size:1.05vw;font-weight:600;opacity:.7}
+.tvp p{margin:.25vw 0;display:flex;justify-content:space-between;gap:1vw;font-size:1.6vw}
+.tvp p b{font-variant-numeric:tabular-nums}
+.tvp .big{font-size:3.6vw;font-weight:800;line-height:1}
+.barw{position:fixed;left:3vw;right:3vw;bottom:3vw;display:flex;align-items:stretch;border-radius:.8vw;overflow:hidden;box-shadow:0 .5vw 2vw rgba(0,0,0,.35);font-size:1.6vw;color:#fff}
+.barw>div{display:flex;align-items:center;gap:.8vw;padding:1vw 1.6vw;white-space:nowrap}
+.bb{background:var(--accent);font-weight:800;font-stretch:112%}
+.bt{background:var(--brand)}
+.bt+.bt{background:color-mix(in srgb,var(--brand) 82%,#000)}
+.bt b{font-size:2.3vw;font-weight:800;font-variant-numeric:tabular-nums}
+.bt small{opacity:.7;font-size:1.2vw}
+.bs{background:#fff;color:#111;flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.tvmsg{position:fixed;inset:auto 3vw 3vw 3vw;background:var(--brand);color:#fff;padding:1.4vw 2vw;border-radius:.8vw;font-size:1.6vw}
 footer{background:var(--brand);color:var(--brand-ink);padding:22px 0;font-size:13px}
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;opacity:.85}
 footer a{color:inherit}
@@ -130,6 +166,7 @@ pre,.scroll{overflow-x:auto}
   <div class="grid" id="grid"></div>
 </section>
 <div id="lb" role="dialog" aria-label="Image preview"><img alt=""></div>
+<div id="tv"></div>
 <footer><div class="wrap"><span id="foot">GK Media · gkmedia.online</span><span id="src"></span></div></footer>
 
 <script>
@@ -155,7 +192,12 @@ const store = {
   set(k,v){ try{ localStorage.setItem('cd:'+k, JSON.stringify(v)) }catch(e){} }
 };
 const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` };
-const key = () => CFG.apiKey || store.get('key') || '';
+const Q = new URLSearchParams(location.search);
+const VIEW = ['tv','bar'].includes(Q.get('view')) ? Q.get('view') : '';
+if (VIEW) document.documentElement.classList.add("v-"+VIEW);
+const REFRESH = Math.max(60, +Q.get('every') || CFG.refreshSec);
+const key = () => CFG.apiKey || Q.get('key') || store.get('key') || '';
+const msg = h => { if (VIEW) $('tv').innerHTML = `<div class="tvmsg">${h}</div>`; else $('out').innerHTML = `<div class="msg">${h}</div>`; };
 let timer = null, hits = '';
 
 $('brandName').textContent = CFG.brand;
@@ -279,17 +321,58 @@ function card(c){
     bowl.map(b => `<tr><td><b>${esc(b.bowler?.name)}</b></td><td>${esc(b.o)}</td><td>${esc(b.m)}</td><td>${esc(b.r)}</td><td class="${+b.w===topW&&topW?'hi':''}">${esc(b.w)}</td><td>${esc(b.eco)}</td></tr>`).join('') +
     `</tbody></table></div>`;
 }
+const balls = o => { const p = String(o||0).split('.'); return (+p[0])*6 + (+(p[1]||0)) };
+function chase(m){
+  const sc = m.score||[], lim = {t20:120, odi:300}[String(m.matchType).toLowerCase()];
+  if (m.matchEnded || sc.length !== 2 || !lim) return '';
+  const need = sc[0].r + 1 - sc[1].r, left = lim - balls(sc[1].o);
+  const who = String(sc[1].inning).replace(/\s*Inning.*$/i,'');
+  return need > 0 && left > 0 ? `${who} need ${need} from ${left} balls` : '';
+}
+function tv(m){
+  const A = teamOf(m,0), B = teamOf(m,1), live = m.matchStarted && !m.matchEnded;
+  const badge = live ? '<span class="live">Live</span>' : '';
+  const last = (m.score||[]).slice(-1)[0];
+  const side = t => { const s = inningsOf(m, t.name).slice(-1)[0];
+    return { s: s ? fmt(s) : '', o: s ? s.o + ' ov' : '' } };
+  if (VIEW === 'bar'){
+    const sa = side(A), sb = side(B);
+    $('tv').innerHTML = `<div class="barw"><div class="bb">${esc(CFG.brand)}</div>
+      <div class="bt">${esc(A.short)} <b>${esc(sa.s || '-')}</b><small>${esc(sa.o)}</small></div>
+      <div class="bt">${esc(B.short)} <b>${esc(sb.s || '-')}</b><small>${esc(sb.o)}</small></div>
+      <div class="bs">${badge}${esc(chase(m) || m.status || '')}</div></div>`;
+    return;
+  }
+  const blk = t => { const x = side(t);
+    return `<div class="tvt">${flag(t)}<div><div class="n">${esc(t.name)}</div><div class="s${x.s?'':' y'}">${esc(x.s || 'Yet to bat')}</div><div class="o">${esc(x.o)}</div></div></div>` };
+  const c = (m.scorecard||[]).slice(-1)[0] || {};
+  const bat = c.batting||[], bowl = c.bowling||[];
+  let crease = live ? bat.filter(b => /not out/i.test(b['dismissal-text']||'')) : [];
+  if (!crease.length) crease = [...bat].sort((a,b)=>b.r-a.r);
+  crease = crease.slice(0,2);
+  const bw = live ? bowl.slice(-1) : [...bowl].sort((a,b)=>b.w-a.w || a.r-b.r).slice(0,2);
+  $('tv').innerHTML = `<div class="tvw">
+    <div class="tvtop"><span class="mk"><i></i>${esc(CFG.brand)}</span><span class="nm">${esc(m.name||'')}</span>${badge}</div>
+    <div class="tvb">${blk(A)}${blk(B)}</div>
+    <div class="tvs">${esc(chase(m) || m.status || '')}</div>
+    <div class="tvp">
+      <div><h3>${live ? 'At the crease' : 'Top scorers'}</h3>${crease.map(b=>`<p><span>${esc(b.batsman?.name)}</span><b>${esc(b.r)} (${esc(b.b)})</b></p>`).join('') || '<p>Not available</p>'}</div>
+      <div><h3>${live ? 'Bowling' : 'Best bowling'}</h3>${bw.map(b=>`<p><span>${esc(b.bowler?.name)}</span><b>${esc(b.w)}-${esc(b.r)} (${esc(b.o)})</b></p>`).join('') || '<p>Not available</p>'}</div>
+      <div><h3>Run rate</h3><div class="big">${last ? rr(last).toFixed(2) : '-'}</div></div>
+    </div></div>`;
+}
 function pick(list){
+  if (VIEW){ show(list[0]); return }
   $('hero').innerHTML = '';
   $('out').innerHTML = `<h2>More than one match found</h2><div class="list">${list.map((m,i)=>`<button type="button" data-i="${i}">${esc(m.name)}<br><span class="note">${esc(m.status||'')}</span></button>`).join('')}</div>`;
   document.querySelectorAll('.list button').forEach(b => b.onclick = () => show(list[+b.dataset.i]));
 }
 async function show(m){
   const full = key() ? await detail(m) : m;
-  hero(full); body(full);
+  if (VIEW) tv(full); else { hero(full); body(full) }
   $('src').textContent = key() ? `Data: CricketData.org · ${hits}` : 'Sample data, not a real match';
   clearTimeout(timer);
-  if (key() && full.matchStarted && !full.matchEnded) timer = setTimeout(() => show(m), CFG.refreshSec*1000);
+  if (key() && !full.matchEnded && (VIEW || full.matchStarted)) timer = setTimeout(() => show(m), REFRESH*1000);
 }
 
 /* ---------- sample (used when no API key is set) ---------- */
@@ -313,16 +396,17 @@ function sample(team, date){
 /* ---------- controls ---------- */
 async function load(team, date){
   clearTimeout(timer);
-  try{ history.replaceState(null,'',`?team=${encodeURIComponent(team)}&date=${date}`) }catch(e){}
+  if (!VIEW) try{ history.replaceState(null,'',`?team=${encodeURIComponent(team)}&date=${date}`) }catch(e){}
   store.set('last', {team, date});
   if (!key()){ show(sample(team, date)); return }
-  $('hero').innerHTML = ''; $('out').innerHTML = '<div class="msg">Loading match…</div>';
+  $('hero').innerHTML = ''; msg('Loading match…');
   try{
     const list = await find(team, date);
-    if (!list.length){ $('out').innerHTML = `<div class="msg">No ${esc(team)} match found on ${esc(date)}. Check the spelling (try the full country name) or the date. Older matches may sit beyond the ${CFG.maxPages*25} most recent listed.</div>`; $('src').textContent = hits; return }
+    if (!list.length){ msg(`No ${esc(team)} match found on ${esc(date)}. Check the spelling (try the full country name) or the date. Older matches may sit beyond the ${CFG.maxPages*25} most recent listed.`); $('src').textContent = hits; if (VIEW) timer = setTimeout(() => load(team, date), REFRESH*1000); return }
     list.length === 1 ? show(list[0]) : pick(list);
   }catch(e){
-    $('out').innerHTML = `<div class="msg">Could not load data: ${esc(e.message)}. Check the API key and your daily hit limit.</div>`;
+    msg(`Could not load data: ${esc(e.message)}. Check the API key and your daily hit limit.`);
+    if (VIEW) timer = setTimeout(() => load(team, date), REFRESH*1000);
   }
 }
 $('f').addEventListener('submit', e => { e.preventDefault(); load($('team').value.trim(), $('date').value) });
@@ -331,7 +415,7 @@ $('keyBtn').addEventListener('click', () => {
   if (k !== null){ store.set('key', k.trim()); if ($('team').value && $('date').value) load($('team').value.trim(), $('date').value) }
 });
 
-const q = new URLSearchParams(location.search), last = store.get('last') || {};
+const q = Q, last = store.get('last') || {};
 $('team').value = q.get('team') || last.team || '';
 $('date').value = q.get('date') || last.date || today();
 if ($('team').value) load($('team').value, $('date').value);
