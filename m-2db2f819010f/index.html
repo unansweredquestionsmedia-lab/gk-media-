@@ -149,6 +149,8 @@ html.v-stage .drop .note{color:rgba(255,255,255,.7)}
 html.v-stage .grid{flex:1;min-height:0;margin:0;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));grid-auto-rows:minmax(0,1fr);overflow:auto}
 html.v-stage .grid figure{aspect-ratio:auto;min-height:180px;background:#000}
 html.v-stage .grid img{object-fit:contain;cursor:default}
+.grid video,.grid iframe{width:100%;height:100%;display:block;border:0;background:#000;object-fit:contain}
+.grid .x{z-index:2}
 html.v-stage .grid .x{opacity:0;transition:opacity .15s}
 html.v-stage .grid figure:hover .x,html.v-stage .grid .x:focus-visible{opacity:1}
 html.v-stage .grid.roll{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none}
@@ -226,9 +228,9 @@ pre,.scroll{overflow-x:auto}
 <section class="wrap gal" aria-labelledby="gt">
   <div class="ghead"><h2 id="gt">Gallery</h2><button type="button" id="gclear" hidden>Clear all</button></div>
   <div class="drop" id="drop">
-    <div><b>Drop images here</b><br><span class="note">or paste with Ctrl+V / Cmd+V. JPG, PNG, GIF, WebP. Kept in this browser only.</span></div>
+    <div><b>Drop images, videos or PDFs here</b><br><span class="note">or paste with Ctrl+V / Cmd+V. JPG, PNG, GIF, WebP, MP4, PDF. Kept in this browser only.</span></div>
     <button type="button" id="gpick">Choose images</button>
-    <input type="file" id="gfile" accept="image/*" multiple hidden>
+    <input type="file" id="gfile" accept="image/*,video/mp4,video/webm,application/pdf" multiple hidden>
   </div>
   <div class="grid" id="grid"></div>
 </section>
@@ -683,15 +685,19 @@ async function render(){
   grid.innerHTML='';
   for(const it of items){
     const u=URL.createObjectURL(it.blob);urls.push(u);
-    const f=document.createElement('figure'),im=document.createElement('img'),x=document.createElement('button');
-    im.src=u;im.alt=it.name||'';im.onclick=()=>{lb.querySelector('img').src=u;lb.classList.add('on')};
+    const ty=(it.blob&&it.blob.type)||'';
+    const f=document.createElement('figure'),x=document.createElement('button');
+    let im;
+    if(ty.startsWith('video/')){im=document.createElement('video');im.src=u;im.controls=true;im.playsInline=true;im.preload='metadata'}
+    else if(ty==='application/pdf'){im=document.createElement('iframe');im.src=u+'#view=FitH';im.title=it.name||'PDF'}
+    else{im=document.createElement('img');im.src=u;im.alt=it.name||'';im.onclick=()=>{lb.querySelector('img').src=u;lb.classList.add('on')}}
     x.className='x';x.type='button';x.textContent='\u00d7';x.setAttribute('aria-label','Remove '+(it.name||'image'));
     x.onclick=async()=>{if(db)await tx('readwrite',st=>st.delete(it.id));else mem=mem.filter(m=>m!==it);render()};
     f.append(im,x);grid.append(f);
   }
 }
 async function add(files){
-  const imgs=[...files].filter(f=>f.type.startsWith('image/'));
+  const imgs=[...files].filter(f=>f.type.startsWith('image/')||f.type.startsWith('video/')||f.type==='application/pdf');
   for(const f of imgs){const rec={name:f.name,blob:f,t:Date.now()};if(db)await tx('readwrite',st=>st.add(rec));else mem.push(rec)}
   if(imgs.length)render();
 }
@@ -712,6 +718,7 @@ let hover=false;
 grid.addEventListener('pointerenter',()=>hover=true);grid.addEventListener('pointerleave',()=>hover=false);
 setInterval(()=>{
   if(hover||!grid.classList.contains('roll'))return;
+  if([...grid.querySelectorAll('video')].some(v=>!v.paused)||(document.activeElement&&document.activeElement.tagName==='IFRAME'))return;
   const step=grid.clientWidth/2+6;
   grid.scrollLeft+grid.clientWidth>=grid.scrollWidth-8?grid.scrollTo({left:0}):grid.scrollBy({left:step});
 },4000);
