@@ -133,19 +133,43 @@ html.v-widget,html.v-widget body,html.v-bar,html.v-bar body{background:transpare
 html{scrollbar-gutter:stable}
 /* ---------- screenshare stage (default view) ---------- */
 html.v-stage{scrollbar-gutter:auto}
-html.v-stage body{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100vh;overflow:hidden;background:color-mix(in srgb,var(--brand) 55%,#000);color:#fff}
-html.v-stage header{grid-column:1/-1;padding:10px 0 14px}
+html.v-stage body{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);height:100vh;overflow:hidden;background:color-mix(in srgb,var(--brand) 55%,#000);color:#fff}
+html.v-stage header{grid-column:1/-1;padding:10px 0}
+html.v-stage header .wrap{display:flex;align-items:center;gap:20px}
+html.v-stage label{font-size:0;gap:0}
+html.v-stage form{flex:1;margin:0}
 html.v-stage header .wrap{max-width:none}
-html.v-stage form{margin-top:10px}
 html.v-stage #hero,html.v-stage main,html.v-stage footer,html.v-stage section[aria-labelledby=ot]{display:none}
-html.v-stage #tv{display:block;padding:24px;overflow:auto;grid-column:1;grid-row:2}
+html.v-stage #tv{display:block;padding:16px 24px 10px;grid-column:1;grid-row:2}
 html.v-stage .wg{position:static;--k:1.1}
 html.v-stage .tvmsg{position:static;width:440px;font-size:16px}
-html.v-stage .gal{grid-column:2;grid-row:2;padding:24px 24px 24px 0;max-width:none;margin:0;display:flex;flex-direction:column;min-height:0}
+html.v-stage .gal{grid-column:2;grid-row:2/4;padding:16px 24px 16px 0;max-width:none;margin:0;display:flex;flex-direction:column;min-height:0}
 html.v-stage .ghead,html.v-stage .drop{display:none}
 html.v-stage .ghead button{color:#fff;border-color:rgba(255,255,255,.3)}
 html.v-stage .drop{min-height:0;padding:10px 14px;grid-auto-flow:column;justify-content:center;gap:18px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22)}
 html.v-stage .drop .note{color:rgba(255,255,255,.7)}
+#eng{display:none}
+html.v-stage #eng{display:grid;grid-column:1;grid-row:3;align-content:start;gap:8px;padding:0 24px 16px;width:calc(440px*1.1 + 48px);overflow:auto;min-height:0}
+.ec{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 14px;color:#fff}
+.ec h4{margin:0 0 4px;font-size:12px;font-weight:600;color:rgba(255,255,255,.65);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ec h4 button{min-height:28px;padding:0 10px;font-size:12px;background:transparent;border:1px solid rgba(255,255,255,.25);color:#fff;font-weight:600}
+.cta{background:var(--accent);border:0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cta b{font-size:20px;font-weight:800;font-stretch:112%;line-height:1.1}
+.cta span{font-size:13px;font-weight:600;text-align:right}
+.eq{font-size:19px;font-weight:700;line-height:1.25}
+.ew{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ew b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ew span{font-size:13px;color:rgba(255,255,255,.7)}
+.ers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ers b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.ers span{font-size:12px;color:rgba(255,255,255,.65)}
+.esn{font-weight:800;color:#ffd166}
+.esm{font-size:16px;line-height:1.35;max-height:4.1em;overflow:hidden}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.duo .ew{display:grid;gap:2px}
+[contenteditable]{outline:none;border-radius:4px}
+[contenteditable]:focus{box-shadow:0 0 0 2px var(--accent)}
+[contenteditable]:empty::before{content:attr(data-ph);color:rgba(255,255,255,.45)}
 html.v-stage .grid{flex:1;min-height:0;margin:0;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));grid-auto-rows:minmax(0,1fr);overflow:auto}
 html.v-stage .grid figure{aspect-ratio:auto;min-height:180px;background:#000}
 html.v-stage .grid img{object-fit:contain;cursor:default}
@@ -157,7 +181,7 @@ html.v-stage .grid.roll{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;
 html.v-stage .grid.roll::-webkit-scrollbar{display:none}
 html.v-stage .grid.roll figure{flex:0 0 calc(50% - 6px);height:100%;scroll-snap-align:start}
 @media(prefers-reduced-motion:reduce){html.v-stage .grid.roll{scroll-behavior:auto}}
-@media(max-width:900px){html.v-stage body{grid-template-columns:1fr;height:auto;overflow:auto}html.v-stage .gal{grid-column:1;grid-row:3;padding:0 16px 24px}html.v-stage #tv{padding:16px}html.v-stage .wg{width:100%;--k:1}}
+@media(max-width:900px){html.v-stage body{grid-template-columns:1fr;height:auto;overflow:auto}html.v-stage #eng{width:auto;grid-row:3;overflow:visible}html.v-stage .gal{grid-column:1;grid-row:4;padding:0 16px 24px}html.v-stage #tv{padding:16px}html.v-stage .wg{width:100%;--k:1}}
 .wg{position:fixed;width:calc(440px*var(--k,1));background:#fff;color:#111;border-radius:calc(14px*var(--k,1));overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.35);font-size:calc(15px*var(--k,1))}
 .wg.tr{top:40px;right:40px}.wg.tl{top:40px;left:40px}.wg.br{bottom:40px;right:40px}.wg.bl{bottom:40px;left:40px}
 .wgh{background:var(--brand);color:#fff;display:flex;align-items:center;gap:.6em;padding:.6em 1em;font-weight:600}
@@ -236,6 +260,15 @@ pre,.scroll{overflow-x:auto}
 </section>
 <div id="lb" role="dialog" aria-label="Image preview"><img alt=""></div>
 <div id="tv"></div>
+<aside id="eng" aria-label="Viewer engagement">
+  <div class="ec cta"><b id="eSeries"></b><span>Live commentary · Subscribe for every India match</span></div>
+  <div class="ec"><h4>Chat question <button type="button" id="eAuto" hidden>Back to auto</button></h4><div class="eq" id="eQ" contenteditable="true" data-ph="Type a question for chat"></div></div>
+  <div class="duo">
+    <div class="ec"><h4 id="eWl"></h4><div class="ew"><b id="eWs"></b><span id="eWd"></span></div></div>
+    <div class="ec"><h4 id="eRl">Rates</h4><div class="ers" id="eR"></div></div>
+  </div>
+  <div class="ec"><h4>Featured comment <button type="button" id="eClr">Clear</button></h4><div class="esn" id="eSn" contenteditable="true" data-ph="@viewer name"></div><div class="esm" id="eSm" contenteditable="true" data-ph="Paste the best comment from chat. It shows here live."></div></div>
+</aside>
 <div id="fxw" aria-hidden="true"><canvas id="fx"></canvas><div id="fxb"></div></div>
 <footer><div class="wrap"><span id="foot">GK Media · gkmedia.online</span><span id="src"></span></div></footer>
 
@@ -248,6 +281,8 @@ const CFG = {
   brand: 'GK Media',
   footer: 'GK Media · gkmedia.online',
   api: 'https://api.cricapi.com/v1',   // CricketData.org (free key: 100 hits/day)
+  series: 'Road to 2027 WC',          // banner text under the score widget
+  watch: 'Kohli',                      // player tracked in the watch card (&watch= overrides)
   apiKey: '',                          // optional: hard-code here, or set via the API key button
   maxPages: 6,                         // pages of 25 matches searched when not in current matches
   refreshSec: 120,                     // auto-refresh while a match is live
@@ -490,6 +525,49 @@ async function show(m){
   if (key() && !full.matchEnded && (VIEW || full.matchStarted)) timer = setTimeout(() => show(m), REFRESH*1000);
 }
 
+/* ---------- engagement panel (screenshare view) ---------- */
+$('eSeries').textContent = Q.get('series') || CFG.series;
+const WATCH = Q.get('watch') || (Q.get('demo') === '1' ? 'Number Three' : CFG.watch);
+['eSn','eSm'].forEach(id => { const el = $(id); el.textContent = store.get(id) || ''; el.addEventListener('input', () => store.set(id, el.textContent)) });
+$('eClr').onclick = () => { ['eSn','eSm'].forEach(id => { $(id).textContent = ''; store.set(id, '') }) };
+let qAuto = '';
+const qEl = $('eQ'); if (store.get('eQ')) { qEl.textContent = store.get('eQ'); $('eAuto').hidden = false }
+qEl.addEventListener('input', () => { store.set('eQ', qEl.textContent); $('eAuto').hidden = false });
+$('eAuto').onclick = () => { store.set('eQ', ''); qEl.textContent = qAuto; $('eAuto').hidden = true };
+function eng(m){
+  const A = teamOf(m,0), B = teamOf(m,1), sc = m.score||[], last = sc.slice(-1)[0], live = m.matchStarted && !m.matchEnded;
+  const lim = {t20:120, odi:300}[String(m.matchType).toLowerCase()];
+  const ch = chase(m);
+  qAuto = !m.matchStarted ? `Who wins? Type 1 for ${A.name}, 2 for ${B.name}`
+    : m.matchEnded ? 'Player of the match? Drop your pick in chat'
+    : ch ? `${ch.replace(' need',' can get')}? Type YES or NO`
+    : last && lim ? `${String(last.inning).replace(/\s*Inning.*$/i,'')} final score: over or under ${Math.round(+last.r + rr(last)*(lim-balls(last.o))/6 / 10)*10}? Type OVER or UNDER`
+    : 'What happens next over? Wicket, boundary or dot? Type your call';
+  if (!store.get('eQ')) qEl.textContent = qAuto;
+  // player watch
+  $('eWl').textContent = `${WATCH} watch`;
+  let p = null, inn = '';
+  for (const c of (m.scorecard||[])) for (const b of (c.batting||[])) if (norm(b.batsman?.name).includes(norm(WATCH))) { p = b; inn = c.inning }
+  if (!p){ $('eWs').textContent = m.matchStarted ? 'Not batted yet' : 'Waiting for the toss'; $('eWd').textContent = '' }
+  else {
+    const notOut = /not out|batting/i.test(p['dismissal-text']||'');
+    $('eWs').textContent = `${p.r}${notOut ? '*' : ''} (${p.b})`;
+    $('eWd').textContent = `${p['4s']||0}×4 · ${p['6s']||0}×6 · SR ${p.b ? (p.r/p.b*100).toFixed(0) : 0}${notOut ? '' : ' · ' + (p['dismissal-text']||'out')}`;
+  }
+  // rates
+  const box = (v, l) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
+  if (!last){ $('eR').innerHTML = box('-', 'Current rate') + box('-', 'Projected'); return }
+  const crr = rr(last), left = lim ? lim - balls(last.o) : 0;
+  if (ch && left > 0){
+    const need = sc[0].r + 1 - sc[1].r;
+    $('eRl').textContent = 'Chase';
+    $('eR').innerHTML = box(crr.toFixed(2), 'Current rate') + box((need*6/left).toFixed(2), 'Required rate');
+  } else {
+    $('eRl').textContent = live ? 'Rates' : 'Final innings';
+    $('eR').innerHTML = box(crr.toFixed(2), 'Run rate') + box(live && lim && sc.length === 1 ? String(Math.round(+last.r + crr*left/6)) : `${last.r}/${last.w}`, live && lim && sc.length === 1 ? 'Projected score' : 'Score');
+  }
+}
+
 /* ---------- events + fireworks ---------- */
 let prev = null;
 const FAN = norm(Q.get('fan') || Q.get('team') || 'India');
@@ -527,6 +605,7 @@ function render(m){
   ev.forEach(e => recent.push({t: {four:'4',six:'6',wkt:'W',fifty:'50',ton:'100'}[e.k] || '', c: {four:'f',six:'s',wkt:'w'}[e.k] || ''}));
   recent = recent.filter(r => r.t).slice(-6);
   if (VIEW) tv(m); else { hero(m); body(m) }
+  if (VIEW === 'stage') eng(m);
   ev.forEach(fire);
 }
 const fx = $('fx'), g = fx.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -570,7 +649,7 @@ function next(){
 }
 /* keyboard triggers for testing or satire: 4 6 w f h v l (in OBS: right-click source, Interact) */
 document.addEventListener('keydown', e => {
-  if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) || e.target.isContentEditable) return;
   const fan = (Q.get('fan') || Q.get('team') || 'India');
   const map = {'4':{k:'four',t:'FOUR!'}, '6':{k:'six',t:'SIX!'}, w:{k:'wkt',t:'WICKET!'}, f:{k:'fifty',t:'FIFTY'}, h:{k:'ton',t:'HUNDRED'}, v:{k:'win',t:`${fan} WIN`}, l:{k:'loss',t:'LOST'}};
   const ev = map[e.key.toLowerCase()]; if (ev) fire({...ev, n:''});
