@@ -97,10 +97,10 @@ td.hi{color:var(--accent);font-weight:800}
 #lb.on{display:grid}#lb img{max-width:100%;max-height:100%;border-radius:6px}
 /* ---------- broadcast views for OBS: ?view=tv and ?view=bar ---------- */
 #tv{display:none}
-html.v-tv body>*:not(#tv),html.v-bar body>*:not(#tv){display:none!important}
-html.v-tv #tv,html.v-bar #tv{display:block}
+html.v-tv body>*:not(#tv),html.v-bar body>*:not(#tv),html.v-widget body>*:not(#tv){display:none!important}
+html.v-tv #tv,html.v-bar #tv,html.v-widget #tv{display:block}
 html.v-tv,html.v-tv body{background:var(--brand);color:#fff;height:100%;overflow:hidden}
-html.v-bar,html.v-bar body{background:transparent!important;overflow:hidden}
+html.v-widget,html.v-widget body,html.v-bar,html.v-bar body{background:transparent!important;overflow:hidden}
 .tvw{height:100vh;display:grid;grid-template-rows:auto 1fr auto auto;padding:3.2vw 4.2vw;gap:2vw;font-size:1.25vw}
 .tvtop{display:flex;align-items:center;gap:1.2vw;font-size:1.5vw;opacity:.95}
 .tvtop .mk{display:flex;align-items:center;gap:.7vw;font-weight:800;font-stretch:112%}
@@ -130,6 +130,25 @@ html.v-bar,html.v-bar body{background:transparent!important;overflow:hidden}
 .bt b{font-size:2.3vw;font-weight:800;font-variant-numeric:tabular-nums}
 .bt small{opacity:.7;font-size:1.2vw}
 .bs{background:#fff;color:#111;flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.wg{position:fixed;width:24vw;min-width:300px;background:#fff;color:#111;border-radius:1vw;overflow:hidden;box-shadow:0 .6vw 2.4vw rgba(0,0,0,.35);font-size:max(13px,.9vw)}
+.wg.tr{top:2.5vw;right:2.5vw}.wg.tl{top:2.5vw;left:2.5vw}.wg.br{bottom:2.5vw;right:2.5vw}.wg.bl{bottom:2.5vw;left:2.5vw}
+.wgh{background:var(--brand);color:#fff;display:flex;align-items:center;gap:.6em;padding:.6em 1em;font-weight:600}
+.wgh .mk{font-weight:800;font-stretch:112%;display:flex;align-items:center;gap:.4em}
+.wgh .mk i{width:.9em;height:.9em;border-radius:50%;background:var(--accent);display:block}
+.wgh .fm{opacity:.75;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wgh .live{font-size:.8em;margin:0;padding:.1em .6em}
+.wgr{display:flex;align-items:center;gap:.8em;padding:.7em 1em;border-bottom:1px solid #e8ece9}
+.wgr .flag{width:2.4em;height:2.4em;font-size:.8em;background:#eef2ef;color:var(--brand)}
+.wgr .n{flex:1;font-weight:600;font-size:1.15em}
+.wgr .sc2{font-size:1.6em;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;text-align:right;line-height:1}
+.wgr .sc2 small{display:block;font-size:.5em;font-weight:500;color:#5b6661;font-stretch:100%}
+.wgr.dim .n,.wgr.dim .sc2{opacity:.55}
+.wgs{padding:.65em 1em;font-weight:600;color:var(--accent);font-size:1.02em}
+.obs{display:grid;gap:10px}
+.obs div{display:grid;grid-template-columns:9em minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel);border-radius:8px;padding:10px 12px}
+.obs code{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.obs button{min-height:40px;font-size:14px}
+@media(max-width:600px){.obs div{grid-template-columns:1fr auto}.obs code{grid-column:1/-1;grid-row:2}}
 .tvmsg{position:fixed;inset:auto 3vw 3vw 3vw;background:var(--brand);color:#fff;padding:1.4vw 2vw;border-radius:.8vw;font-size:1.6vw}
 footer{background:var(--brand);color:var(--brand-ink);padding:22px 0;font-size:13px}
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;opacity:.85}
@@ -156,6 +175,11 @@ pre,.scroll{overflow-x:auto}
   </div>
 </header>
 <main class="wrap" id="out"><div class="msg">Enter a team and a match date. Add your API key once (button top right) for live data; without one, the page shows a sample match.</div></main>
+<section class="wrap" aria-labelledby="ot">
+  <h2 id="ot">OBS links</h2>
+  <p class="note">Paste into an OBS Browser source at 1920 × 1080. Add <code>&amp;key=</code> followed by your API key for live data (the OBS browser does not share this browser's saved key). Widget corner: change <code>pos=tr</code> to tl, bl or br.</p>
+  <div class="obs" id="obs"></div>
+</section>
 <section class="wrap gal" aria-labelledby="gt">
   <div class="ghead"><h2 id="gt">Gallery</h2><button type="button" id="gclear" hidden>Clear all</button></div>
   <div class="drop" id="drop">
@@ -193,7 +217,7 @@ const store = {
 };
 const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` };
 const Q = new URLSearchParams(location.search);
-const VIEW = ['tv','bar'].includes(Q.get('view')) ? Q.get('view') : '';
+const VIEW = ['tv','bar','widget'].includes(Q.get('view')) ? Q.get('view') : '';
 if (VIEW) document.documentElement.classList.add("v-"+VIEW);
 const REFRESH = Math.max(60, +Q.get('every') || CFG.refreshSec);
 const key = () => CFG.apiKey || Q.get('key') || store.get('key') || '';
@@ -335,6 +359,15 @@ function tv(m){
   const last = (m.score||[]).slice(-1)[0];
   const side = t => { const s = inningsOf(m, t.name).slice(-1)[0];
     return { s: s ? fmt(s) : '', o: s ? s.o + ' ov' : '' } };
+  if (VIEW === 'widget'){
+    const pos = ['tl','tr','bl','br'].includes(Q.get('pos')) ? Q.get('pos') : 'tr';
+    const batting = last ? norm(last.inning) : '';
+    const row = t => { const x = side(t), on = live && batting.startsWith(norm(t.name));
+      return `<div class="wgr${live && !on && x.s ? ' dim' : ''}">${flag(t)}<span class="n">${esc(t.name)}</span><span class="sc2">${esc(x.s || 'Yet to bat')}<small>${esc(x.o)}</small></span></div>` };
+    $('tv').innerHTML = `<div class="wg ${pos}"><div class="wgh"><span class="mk"><i></i>${esc(CFG.brand)}</span><span class="fm">${esc((m.matchType||'').toUpperCase())}${m.venue ? ' · '+esc(m.venue) : ''}</span>${badge}</div>
+      ${row(A)}${row(B)}<div class="wgs">${esc(chase(m) || m.status || '')}</div></div>`;
+    return;
+  }
   if (VIEW === 'bar'){
     const sa = side(A), sb = side(B);
     $('tv').innerHTML = `<div class="barw"><div class="bb">${esc(CFG.brand)}</div>
@@ -394,7 +427,19 @@ function sample(team, date){
 }
 
 /* ---------- controls ---------- */
+function obsLinks(team, date){
+  if (VIEW || !$('obs')) return;
+  const base = location.href.split(/[?#]/)[0];
+  const mk = v => `${base}?view=${v}&team=${encodeURIComponent(team)}&date=${date}&every=180${v==='widget'?'&pos=tr':''}`;
+  const rows = [['Corner widget','widget'],['Score bar','bar'],['Full scoreboard','tv']];
+  $('obs').innerHTML = rows.map(([l,v]) => `<div><b>${esc(l)}</b><code>${esc(mk(v))}</code><button type="button" data-u="${esc(mk(v))}">Copy</button></div>`).join('');
+  $('obs').querySelectorAll('button').forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.u); b.textContent = 'Copied' } catch(e) { b.textContent = 'Select and copy' }
+    setTimeout(() => b.textContent = 'Copy', 1500);
+  });
+}
 async function load(team, date){
+  obsLinks(team, date);
   clearTimeout(timer);
   if (!VIEW) try{ history.replaceState(null,'',`?team=${encodeURIComponent(team)}&date=${date}`) }catch(e){}
   store.set('last', {team, date});
